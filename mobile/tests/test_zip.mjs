@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createProjectZip, readProjectZip } from "../zip.js";
+import { createAndroidProjectZip } from "../android-project.js";
 
 function makeZip(entries, compression = "ZIP_DEFLATED") {
   const script = [
@@ -98,4 +99,35 @@ test("stops a deflate bomb when output exceeds the ZIP-declared size", async () 
   assert.notEqual(centralOffset, -1);
   view.setUint32(centralOffset + 24, 16, true);
   await assert.rejects(() => readProjectZip(archive), /más allá del tamaño declarado/);
+});
+
+test("packages a web project as an Android Studio WebView project", async () => {
+  const project = await createAndroidProjectZip({
+    "index.html": "<h1>Hola</h1>",
+    "css/app.css": "body { color: green; }",
+    "assets/logo.bin": new Uint8Array([0, 1, 255]),
+  });
+  const files = await readProjectZip(await project.arrayBuffer());
+  assert.match(new TextDecoder().decode(files["android-app/app/src/main/assets/site/index.html"]), /Hola/);
+  assert.match(new TextDecoder().decode(files["android-app/app/src/main/java/com/devia/generatedapp/MainActivity.java"]), /WebView/);
+  assert.match(new TextDecoder().decode(files["android-app/app/src/main/AndroidManifest.xml"]), /android.permission.INTERNET/);
+  assert.deepEqual(files["android-app/app/src/main/assets/site/assets/logo.bin"], new Uint8Array([0, 1, 255]));
+  assert.match(new TextDecoder().decode(files["README-ANDROID.txt"]), /Build APK/);
+});
+
+test("packages a ZIP with one common top-level project directory", async () => {
+  const project = await createAndroidProjectZip({
+    "mi-app/index.html": "<h1>Dentro</h1>",
+    "mi-app/app.js": "console.log('dentro');",
+  });
+  const files = await readProjectZip(await project.arrayBuffer());
+  assert.ok(files["android-app/app/src/main/assets/site/index.html"]);
+  assert.ok(files["android-app/app/src/main/assets/site/app.js"]);
+});
+
+test("requires a web entry point for APK project export", async () => {
+  await assert.rejects(
+    () => createAndroidProjectZip({ "MainActivity.java": "class MainActivity {}" }),
+    /debe incluir index\.html/,
+  );
 });

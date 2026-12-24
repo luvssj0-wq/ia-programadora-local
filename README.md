@@ -46,6 +46,8 @@ Esta versión usa un modelo local más pequeño que la versión de PC y ejecuta 
 
 La app móvil puede importar ZIP de proyectos fuente hasta 20 MB comprimidos / 25 MB descomprimidos y exportar el proyecto actualizado como ZIP. Conserva recursos binarios, pero la IA solo puede leer y editar archivos de texto (hasta 1 MB por archivo); limita el tamaño para evitar agotar la memoria del teléfono. Un APK es un paquete compilado y firmado: esta PWA no lo descompila, recompila ni firma; sube el proyecto fuente y usa Android Studio/Gradle para generar un APK. La búsqueda opcional consulta Stack Overflow; solo envía allí la consulta, no los archivos ni el chat completo, y las respuestas web deben verificarse.
 
+En un proyecto web con `index.html`, el botón **Proyecto APK** descarga un proyecto Android Studio (wrapper WebView) con tus archivos web dentro. Para obtener un APK, descomprime el archivo en una computadora, abre la carpeta `android-app` en Android Studio, espera Gradle Sync y selecciona **Build → Build Bundle(s) / APK(s) → Build APK(s)**. Se produce un APK de depuración para pruebas en `app/build/outputs/apk/debug/`; publicar en Google Play requiere una clave de lanzamiento propia y un proceso de firma aparte. La compilación no ocurre dentro del navegador ni en el teléfono.
+
 Para activar la publicación una vez, abre **Settings → Pages** del repositorio, selecciona **GitHub Actions** como origen en **Build and deployment** y guarda. Después ejecuta **Actions → Publicar DevIA Móvil → Run workflow**.
 
 ## Configuración

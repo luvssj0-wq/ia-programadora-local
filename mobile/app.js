@@ -1,4 +1,5 @@
 import { createProjectZip, readProjectZip, ZIP_LIMITS } from "./zip.js";
+import { createAndroidProjectZip } from "./android-project.js";
 
 const MODEL_ID = "onnx-community/Qwen2.5-Coder-0.5B-Instruct";
 const STORE = "devia-mobile-projects";
@@ -20,6 +21,7 @@ const messagesElement = document.querySelector("#messages");
 const activity = document.querySelector("#activity");
 const fileCount = document.querySelector("#file-count");
 const exportButton = document.querySelector("#export-button");
+const androidExportButton = document.querySelector("#android-export-button");
 const importButton = document.querySelector("#import-button");
 const archiveInput = document.querySelector("#archive-input");
 const filesPanel = document.querySelector("#files-panel");
@@ -191,6 +193,7 @@ function renderFiles() {
   const names = Object.keys(files).sort();
   fileCount.textContent = String(names.length);
   exportButton.disabled = names.length === 0;
+  androidExportButton.disabled = !names.some((name) => name.toLowerCase() === "index.html" || name.endsWith("/index.html"));
   if (!names.length) {
     fileList.textContent = "Aún no hay archivos. Pídele a DevIA que cree una app o un juego.";
     return;
@@ -530,6 +533,24 @@ exportButton.addEventListener("click", () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   } catch (error) {
     activity.textContent = error.message || String(error);
+  }
+});
+androidExportButton.addEventListener("click", async () => {
+  if (!Object.keys(files).length) return;
+  androidExportButton.disabled = true;
+  activity.textContent = "Preparando el proyecto Android Studio…";
+  try {
+    const archive = await createAndroidProjectZip(files);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(archive);
+    link.download = `${safeProjectName().replaceAll(" ", "-")}-android-studio.zip`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    activity.textContent = "Proyecto Android Studio descargado. Ábrelo en una computadora para compilar el APK.";
+  } catch (error) {
+    activity.textContent = error.message || String(error);
+  } finally {
+    renderFiles();
   }
 });
 document.querySelector("#close-preview").addEventListener("click", () => previewDialog.close());

@@ -1,9 +1,10 @@
-const CACHE = "devia-mobile-v4";
+const CACHE = "devia-mobile-v5";
 const APP_FILES = [
   "./",
   "./index.html",
-  "./app.css?v=zip-import-3",
-  "./app.js?v=zip-import-3",
+  "./app.css?v=android-apk-4",
+  "./app.js?v=android-apk-4",
+  "./android-project.js",
   "./zip.js",
   "./manifest.webmanifest",
   "./icon.svg",
