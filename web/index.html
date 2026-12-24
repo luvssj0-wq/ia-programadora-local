@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>DevIA — Tu programadora personal</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main class="layout">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="DevIA inicio">
+          <span class="brand-icon">&lt;/&gt;</span>
+          <span>DevIA<span class="brand-sub">TU TALLER DE SOFTWARE</span></span>
+        </a>
+        <div id="status" class="status"><span class="dot"></span><span>Comprobando IA local…</span></div>
+      </header>
+
+      <section class="workspace">
+        <aside class="sidebar">
+          <div class="side-heading">TU ESPACIO</div>
+          <label for="project">Proyecto actual</label>
+          <input id="project" maxlength="60" value="mi-primer-proyecto" autocomplete="off">
+          <p class="hint">Cada proyecto se guarda en su propia carpeta de tu PC.</p>
+          <div class="folder-location">
+            <span>CARPETA DE PROYECTOS</span>
+            <code id="projects-path">Consultando…</code>
+          </div>
+          <div class="side-divider"></div>
+          <div class="side-heading">PUEDO AYUDARTE A</div>
+          <div class="capability"><span>✦</span> Crear apps y juegos</div>
+          <div class="capability"><span>⌘</span> Escribir y explicar código</div>
+          <div class="capability"><span>⚙</span> Corregir proyectos existentes</div>
+          <div class="notice">
+            <strong>Privada y local</strong>
+            <p>Tu conversación y archivos se quedan en este PC. DevIA no ejecuta comandos; revisa el código antes de abrirlo.</p>
+          </div>
+          <button id="clear" class="clear-button" type="button">＋ Nuevo chat</button>
+        </aside>
+
+        <section class="chat-panel" aria-label="Conversación con DevIA">
+          <div id="messages" class="messages">
+            <div class="welcome">
+              <div class="welcome-mark">✳</div>
+              <p class="eyebrow">TU ASISTENTE DE PROGRAMACIÓN</p>
+              <h1>¿Qué vamos a crear?</h1>
+              <p class="welcome-copy">Cuéntame tu idea en español. Puedo crear los archivos de una aplicación o un juego y guardarlos en la carpeta de tu proyecto.</p>
+              <div class="examples">
+                <button type="button" class="example">Un juego de plataformas en el navegador</button>
+                <button type="button" class="example">Una lista de tareas sencilla y bonita</button>
+                <button type="button" class="example">Explícame cómo empezar un proyecto</button>
+              </div>
+            </div>
+          </div>
+          <div id="activity" class="activity" aria-live="polite"></div>
+          <form id="composer" class="composer">
+            <label class="sr-only" for="prompt">Describe qué quieres crear</label>
+            <textarea id="prompt" rows="2" placeholder="Describe tu idea… (Enter para enviar, Shift+Enter para nueva línea)" required></textarea>
+            <div class="composer-bottom">
+              <span>La IA trabaja solo dentro de la carpeta de este proyecto.</span>
+              <button id="send" class="send-button" type="submit"><span>Enviar</span><span aria-hidden="true">↑</span></button>
+            </div>
+          </form>
+        </section>
+      </section>
+      <footer>DevIA funciona en tu PC con Ollama y un modelo abierto. La calidad y velocidad dependen de tu equipo.</footer>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
