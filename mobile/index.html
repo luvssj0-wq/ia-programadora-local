@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101a2b">
+    <meta name="description" content="Asistente de programación local en español para Android.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./app.css">
+    <title>DevIA Móvil</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <span class="brand-icon">&lt;/&gt;</span>
+        <span>DevIA <small>MÓVIL · LOCAL</small></span>
+      </a>
+      <span id="state" class="state"><i></i><span>Preparando…</span></span>
+    </header>
+
+    <main>
+      <section id="setup" class="setup card">
+        <p class="eyebrow">TU ASISTENTE, EN TU TELÉFONO</p>
+        <h1>Programa en español.<br>Sin depender del PC.</h1>
+        <p>La IA funciona en el navegador de tu Android. Descarga el modelo una vez con Wi‑Fi; después, tus chats y proyectos se quedan en este teléfono.</p>
+        <div class="model-info">
+          <strong>Modelo local para código</strong>
+          <span>Qwen2.5-Coder 1.5B · descarga aproximada: 1–1.5 GB</span>
+        </div>
+        <button id="load-model" class="primary" type="button">Descargar modelo e iniciar</button>
+        <progress id="download-progress" max="100" value="0" hidden></progress>
+        <p id="load-message" class="muted" aria-live="polite">Necesitas Chrome actualizado y conexión a Internet para la primera descarga.</p>
+        <details class="instructions">
+          <summary>Instalar en la pantalla de inicio</summary>
+          <p>Cuando termine de cargar la página, abre el menú ⋮ de Chrome y toca <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>
+        </details>
+      </section>
+
+      <section id="workspace" class="workspace" hidden>
+        <div class="project-bar card">
+          <label for="project-name">Proyecto</label>
+          <input id="project-name" maxlength="40" value="mi-proyecto" autocomplete="off">
+          <button id="files-button" class="secondary" type="button">Archivos <span id="file-count">0</span></button>
+          <button id="export-button" class="secondary" type="button" disabled>Descargar ZIP</button>
+        </div>
+        <div id="files-panel" class="files-panel card" hidden>
+          <div class="panel-title"><strong>Archivos del proyecto</strong><button id="close-files" class="icon-button" type="button" aria-label="Cerrar">×</button></div>
+          <div id="file-list" class="file-list">Aún no hay archivos. Pídele a DevIA que cree una app o un juego.</div>
+        </div>
+        <section id="messages" class="messages card" aria-label="Conversación">
+          <div class="welcome">
+            <div class="welcome-mark">✳</div>
+            <h2>¿Qué quieres crear?</h2>
+            <p>Descríbeme una app o un juego. Escribiré los archivos del proyecto y podrás descargarlos en un ZIP.</p>
+            <button type="button" class="suggestion">Crea un juego de memoria para móvil en HTML</button>
+            <button type="button" class="suggestion">Haz una lista de tareas sencilla</button>
+          </div>
+        </section>
+        <p id="activity" class="activity" aria-live="polite"></p>
+        <form id="composer" class="composer card">
+          <label class="sr-only" for="prompt">Describe tu idea</label>
+          <textarea id="prompt" rows="2" placeholder="Escribe qué app o juego quieres…" required></textarea>
+          <button id="send" class="primary" type="submit">Enviar ↑</button>
+        </form>
+        <p class="privacy-note">La IA y tus archivos funcionan en este teléfono. No ejecutes archivos descargados sin revisarlos.</p>
+      </section>
+    </main>
+
+    <dialog id="preview-dialog" class="preview-dialog">
+      <div class="panel-title"><strong id="preview-name"></strong><button id="close-preview" class="icon-button" type="button" aria-label="Cerrar">×</button></div>
+      <pre id="preview-content"></pre>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

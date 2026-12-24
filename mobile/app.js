@@ -1,0 +1,400 @@
+import { createProjectZip } from "./zip.js";
+
+const MODEL_ID = "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC";
+const STORE = "devia-mobile-projects";
+const MAX_FILE_BYTES = 1_000_000;
+const MAX_PROJECT_BYTES = 6_000_000;
+const MAX_TURNS = 6;
+
+const setup = document.querySelector("#setup");
+const workspace = document.querySelector("#workspace");
+const state = document.querySelector("#state");
+const stateText = state.lastElementChild;
+const loadButton = document.querySelector("#load-model");
+const loadMessage = document.querySelector("#load-message");
+const progress = document.querySelector("#download-progress");
+const nameInput = document.querySelector("#project-name");
+const promptInput = document.querySelector("#prompt");
+const sendButton = document.querySelector("#send");
+const messagesElement = document.querySelector("#messages");
+const activity = document.querySelector("#activity");
+const fileCount = document.querySelector("#file-count");
+const exportButton = document.querySelector("#export-button");
+const filesPanel = document.querySelector("#files-panel");
+const fileList = document.querySelector("#file-list");
+const previewDialog = document.querySelector("#preview-dialog");
+const encoder = new TextEncoder();
+let engine;
+let conversation = [];
+let files = {};
+let database;
+let busy = false;
+
+const tools = [
+  {
+    type: "function",
+    function: {
+      name: "list_files",
+      description: "Lista los archivos existentes en el proyecto.",
+      parameters: {
+        type: "object",
+        properties: { path: { type: "string", description: "Carpeta, usa . para la raíz." } },
+        required: ["path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_file",
+      description: "Lee un archivo del proyecto.",
+      parameters: {
+        type: "object",
+        properties: { path: { type: "string" } },
+        required: ["path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "write_file",
+      description: "Crea o reemplaza un archivo de código en el proyecto.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Ruta relativa al proyecto." },
+          content: { type: "string", description: "Contenido completo del archivo." },
+        },
+        required: ["path", "content"],
+      },
+    },
+  },
+];
+
+const systemPrompt = `Eres DevIA, una programadora experta que habla español. Ayuda a crear apps y juegos completos. Si el usuario pide crear o cambiar un proyecto, usa write_file para guardar archivos; no te limites a explicar qué debería escribir. Usa list_files y read_file antes de cambiar un proyecto existente. Trabaja solo con rutas relativas al proyecto actual. Escribe código funcional, simple y accesible para principiantes; prefiere HTML, CSS y JavaScript si no se indica otra tecnología. No afirmes que ejecutaste ni probaste el código. No solicites secretos. No tienes acceso a Internet ni ejecutas los archivos.`;
+
+function setState(text, kind = "") {
+  state.className = `state ${kind}`;
+  stateText.textContent = text;
+}
+
+function safeProjectName() {
+  const name = nameInput.value.trim();
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,39}$/u.test(name)) {
+    throw new Error("Usa un nombre de proyecto de hasta 40 letras, números, espacios, . _ o -.");
+  }
+  return name;
+}
+
+function safePath(value) {
+  if (typeof value !== "string" || !value.trim()) throw new Error("Falta la ruta del archivo.");
+  const path = value.replaceAll("\\", "/").replace(/^\.\/+/, "");
+  const parts = path.split("/");
+  if (path.startsWith("/") || parts.some((part) => !part || part === "." || part === "..") || /^[a-zA-Z]:/.test(path)) {
+    throw new Error("Usa una ruta relativa, sin salir de la carpeta del proyecto.");
+  }
+  return parts.join("/");
+}
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(STORE, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("projects", { keyPath: "name" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("No se pudo abrir el almacenamiento local."));
+  });
+}
+
+function databaseRequest(mode, operation) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction("projects", mode);
+    const request = operation(transaction.objectStore("projects"));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("No se pudo guardar el proyecto en el teléfono."));
+    transaction.onabort = () => reject(transaction.error || new Error("No se pudo guardar el proyecto."));
+  });
+}
+
+async function loadProject() {
+  const name = safeProjectName();
+  const saved = await databaseRequest("readonly", (store) => store.get(name));
+  files = saved?.files || {};
+  conversation = saved?.conversation || [];
+  renderFiles();
+  renderConversation();
+}
+
+async function saveProject() {
+  const name = safeProjectName();
+  await databaseRequest("readwrite", (store) =>
+    store.put({ name, files, conversation, updatedAt: Date.now() }),
+  );
+}
+
+function addMessage(role, text) {
+  const welcome = messagesElement.querySelector(".welcome");
+  if (welcome) welcome.remove();
+  const element = document.createElement("div");
+  element.className = `message ${role}`;
+  element.textContent = text;
+  messagesElement.append(element);
+  messagesElement.scrollTop = messagesElement.scrollHeight;
+}
+
+function renderConversation() {
+  messagesElement.replaceChildren();
+  if (!conversation.length) {
+    const welcome = document.createElement("div");
+    welcome.className = "welcome";
+    welcome.innerHTML = '<div class="welcome-mark">✳</div><h2>¿Qué quieres crear?</h2><p>Descríbeme una app o un juego. Escribiré los archivos del proyecto y podrás descargarlos en un ZIP.</p>';
+    messagesElement.append(welcome);
+    return;
+  }
+  for (const message of conversation) {
+    if (message.role === "user" || message.role === "assistant") {
+      addMessage(message.role, message.content || "");
+    }
+  }
+}
+
+function renderFiles() {
+  const names = Object.keys(files).sort();
+  fileCount.textContent = String(names.length);
+  exportButton.disabled = names.length === 0;
+  if (!names.length) {
+    fileList.textContent = "Aún no hay archivos. Pídele a DevIA que cree una app o un juego.";
+    return;
+  }
+  fileList.replaceChildren();
+  for (const name of names) {
+    const row = document.createElement("div");
+    row.className = "file-row";
+    const label = document.createElement("code");
+    label.textContent = name;
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.textContent = "Ver";
+    preview.addEventListener("click", () => {
+      document.querySelector("#preview-name").textContent = name;
+      document.querySelector("#preview-content").textContent = files[name];
+      previewDialog.showModal();
+    });
+    row.append(label, preview);
+    fileList.append(row);
+  }
+}
+
+async function initializeModel() {
+  if (engine) {
+    setup.hidden = true;
+    workspace.hidden = false;
+    return;
+  }
+  if (!navigator.gpu) {
+    loadMessage.textContent = "Este navegador no ofrece WebGPU. Actualiza Chrome y Android; si sigue igual, el dispositivo no admite esta versión local de la IA.";
+    setState("WebGPU no disponible", "error");
+    return;
+  }
+  loadButton.disabled = true;
+  progress.hidden = false;
+  setState("Descargando modelo…");
+  loadMessage.textContent = "La primera descarga requiere Internet y puede tardar. No cierres Chrome.";
+  try {
+    const webllm = await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
+    const adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) throw new Error("No se encontró una GPU compatible con WebGPU.");
+    engine = await webllm.CreateMLCEngine(MODEL_ID, {
+      initProgressCallback: (report) => {
+        loadMessage.textContent = report.text;
+        const match = report.text.match(/(\d{1,3})%/);
+        if (match) progress.value = Number(match[1]);
+      },
+    });
+    progress.value = 100;
+    setup.hidden = true;
+    workspace.hidden = false;
+    await loadProject();
+    setState("IA lista · en tu teléfono", "ready");
+  } catch (error) {
+    engine = undefined;
+    setState("No se pudo iniciar", "error");
+    loadMessage.textContent = `${error.message || error} Comprueba la conexión y el espacio disponible, y vuelve a intentarlo.`;
+    loadButton.disabled = false;
+  }
+}
+
+function runTool(name, args) {
+  if (name === "list_files") {
+    const path = args.path || ".";
+    const prefix = path === "." ? "" : `${safePath(path)}/`;
+    return Object.keys(files)
+      .filter((file) => file.startsWith(prefix))
+      .map((file) => file.slice(prefix.length).split("/")[0])
+      .filter((file, index, list) => list.indexOf(file) === index)
+      .sort()
+      .join("\n") || "(carpeta vacía)";
+  }
+  if (name === "read_file") {
+    const path = safePath(args.path);
+    if (!(path in files)) throw new Error(`No existe ${path}.`);
+    return files[path];
+  }
+  if (name === "write_file") {
+    const path = safePath(args.path);
+    if (typeof args.content !== "string") throw new Error("El contenido debe ser texto.");
+    if (encoder.encode(args.content).length > MAX_FILE_BYTES) throw new Error("Cada archivo tiene un límite de 1 MB.");
+    const next = { ...files, [path]: args.content };
+    const totalBytes = Object.values(next).reduce((sum, content) => sum + encoder.encode(content).length, 0);
+    if (totalBytes > MAX_PROJECT_BYTES) throw new Error("El proyecto superaría el límite de 6 MB.");
+    files = next;
+    renderFiles();
+    activity.textContent = `Guardado en este teléfono: ${path}`;
+    return `Archivo guardado: ${path}`;
+  }
+  throw new Error(`Herramienta desconocida: ${name}`);
+}
+
+async function sendTurn(text) {
+  if (busy || !text.trim()) return;
+  try {
+    safeProjectName();
+  } catch (error) {
+    activity.textContent = error.message;
+    nameInput.focus();
+    return;
+  }
+  busy = true;
+  sendButton.disabled = true;
+  promptInput.disabled = true;
+  nameInput.disabled = true;
+  conversation.push({ role: "user", content: text.trim() });
+  addMessage("user", text.trim());
+  activity.textContent = "Pensando…";
+  try {
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversation.slice(-12).map((item) => ({
+        role: item.role,
+        content: (item.content || "").slice(0, 4000),
+      })),
+    ];
+    for (let turn = 0; turn < MAX_TURNS; turn += 1) {
+      const response = await engine.chat.completions.create({
+        model: MODEL_ID,
+        messages,
+        tools,
+        tool_choice: "auto",
+        stream: false,
+        temperature: 0.25,
+        max_tokens: 1024,
+      });
+      const message = response.choices?.[0]?.message;
+      if (!message) throw new Error("El modelo no devolvió una respuesta.");
+      messages.push(message);
+      if (!message.tool_calls?.length) {
+        const answer = message.content || "No recibí una respuesta de texto. Prueba de nuevo.";
+        conversation.push({ role: "assistant", content: answer });
+        addMessage("assistant", answer);
+        activity.textContent = "";
+        await saveProject();
+        return;
+      }
+      for (const call of message.tool_calls) {
+        let output;
+        try {
+          const args = typeof call.function.arguments === "string"
+            ? JSON.parse(call.function.arguments)
+            : call.function.arguments;
+          output = runTool(call.function.name, args || {});
+        } catch (error) {
+          output = `Error: ${error.message || error}`;
+        }
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: String(output).slice(0, 8000),
+        });
+      }
+      activity.textContent = "Escribiendo archivos…";
+      await saveProject();
+    }
+    const answer = "Llegué al límite de acciones de este turno. Dime qué parte quieres que continúe.";
+    conversation.push({ role: "assistant", content: answer });
+    addMessage("assistant", answer);
+    await saveProject();
+  } catch (error) {
+    conversation.pop();
+    addMessage("assistant", `No se pudo completar: ${error.message || error}`);
+    activity.textContent = "";
+  } finally {
+    busy = false;
+    sendButton.disabled = false;
+    promptInput.disabled = false;
+    nameInput.disabled = false;
+    promptInput.focus();
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+  }
+}
+
+loadButton.addEventListener("click", initializeModel);
+document.querySelector("#composer").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = promptInput.value;
+  promptInput.value = "";
+  sendTurn(text);
+});
+promptInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    document.querySelector("#composer").requestSubmit();
+  }
+});
+document.querySelectorAll(".suggestion").forEach((button) => {
+  button.addEventListener("click", () => {
+    promptInput.value = button.textContent;
+    promptInput.focus();
+  });
+});
+document.querySelector("#files-button").addEventListener("click", () => {
+  filesPanel.hidden = !filesPanel.hidden;
+});
+document.querySelector("#close-files").addEventListener("click", () => {
+  filesPanel.hidden = true;
+});
+exportButton.addEventListener("click", () => {
+  if (!Object.keys(files).length) return;
+  try {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(createProjectZip(files));
+    link.download = `${safeProjectName().replaceAll(" ", "-")}.zip`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } catch (error) {
+    activity.textContent = error.message || String(error);
+  }
+});
+document.querySelector("#close-preview").addEventListener("click", () => previewDialog.close());
+nameInput.addEventListener("change", async () => {
+  try {
+    await loadProject();
+    activity.textContent = "";
+  } catch (error) {
+    activity.textContent = error.message || String(error);
+  }
+});
+
+try {
+  database = await openDatabase();
+  setState("Listo para descargar", "ready");
+} catch (error) {
+  setState("Almacenamiento no disponible", "error");
+  loadMessage.textContent = `No se puede guardar en este navegador: ${error.message || error}`;
+  loadButton.disabled = true;
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {
+    loadMessage.textContent = "La app funcionará, pero no se pudo activar el modo instalable sin conexión.";
+  });
+}

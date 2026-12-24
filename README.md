@@ -38,6 +38,12 @@ DevIA puede listar, leer y escribir archivos **solo dentro de la carpeta del pro
 - Si el modelo no está instalado, abre PowerShell y ejecuta `ollama pull qwen2.5-coder:3b`.
 - Para cerrar DevIA, cierra la ventana de terminal que abrió `start.bat`.
 
+## DevIA Móvil
+
+La app móvil se publica en [GitHub Pages](https://luvssj0-wq.github.io/ia-programadora-local/). Ábrela en Chrome en Android, elige **Descargar modelo e iniciar**, espera la descarga inicial de aproximadamente 1–1.5 GB y usa el menú de Chrome para instalarla en la pantalla de inicio. Después de guardar el modelo y abrir la app una vez, la inferencia se ejecuta en el teléfono y puede funcionar sin que el PC esté encendido ni conectado.
+
+Esta versión usa un modelo local más pequeño que la versión de PC; puede ser más lenta y menos capaz con tareas complejas. Requiere Chrome actualizado y soporte WebGPU. Los chats y archivos se guardan en el almacenamiento local del navegador; **no se envían a GitHub Pages**. Los proyectos se pueden exportar como ZIP. La primera visita y la descarga del modelo sí requieren Internet.
+
 ## Configuración
 
 Puedes cambiar modelo o puerto antes de iniciar el servidor:
