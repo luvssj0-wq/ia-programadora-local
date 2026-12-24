@@ -7,7 +7,7 @@
     <meta name="description" content="Asistente de programación local en español para Android.">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./app.css">
+    <link rel="stylesheet" href="./app.css?v=cpu-wasm-2">
     <title>DevIA Móvil</title>
   </head>
   <body>
@@ -26,7 +26,7 @@
         <p>La IA funciona en el navegador de tu Android. Descarga el modelo una vez con Wi‑Fi; después, tus chats y proyectos se quedan en este teléfono.</p>
         <div class="model-info">
           <strong>Modelo local para código</strong>
-          <span>Qwen2.5-Coder 0.5B · descarga aproximada: 400–500 MB · funciona por CPU</span>
+          <span>Qwen2.5-Coder 0.5B · CPU, sin GPU · aprox. 400–500 MB</span>
         </div>
         <button id="load-model" class="primary" type="button">Descargar modelo e iniciar</button>
         <progress id="download-progress" max="100" value="0" hidden></progress>
@@ -72,6 +72,6 @@
       <pre id="preview-content"></pre>
     </dialog>
 
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=cpu-wasm-2"></script>
   </body>
 </html>

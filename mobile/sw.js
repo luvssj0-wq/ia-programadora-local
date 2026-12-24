@@ -1,9 +1,9 @@
-const CACHE = "devia-mobile-v2";
+const CACHE = "devia-mobile-v3";
 const APP_FILES = [
   "./",
   "./index.html",
-  "./app.css",
-  "./app.js",
+  "./app.css?v=cpu-wasm-2",
+  "./app.js?v=cpu-wasm-2",
   "./zip.js",
   "./manifest.webmanifest",
   "./icon.svg",
