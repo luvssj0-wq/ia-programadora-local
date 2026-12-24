@@ -40,9 +40,9 @@ DevIA puede listar, leer y escribir archivos **solo dentro de la carpeta del pro
 
 ## DevIA Móvil
 
-Cuando GitHub Pages esté activado, la app móvil estará en [GitHub Pages](https://luvssj0-wq.github.io/ia-programadora-local/). Ábrela en Chrome en Android, elige **Descargar modelo e iniciar**, espera la descarga inicial de aproximadamente 1–1.5 GB y usa el menú de Chrome para instalarla en la pantalla de inicio. Después de guardar el modelo y abrir la app una vez, la inferencia se ejecuta en el teléfono y puede funcionar sin que el PC esté encendido ni conectado.
+Cuando GitHub Pages esté activado, la app móvil estará en [GitHub Pages](https://luvssj0-wq.github.io/ia-programadora-local/). Ábrela en Chrome en Android, elige **Descargar modelo e iniciar**, espera la descarga inicial de aproximadamente 400–500 MB y usa el menú de Chrome para instalarla en la pantalla de inicio. Después de guardar el modelo y abrir la app una vez, la inferencia se ejecuta en el teléfono y puede funcionar sin que el PC esté encendido ni conectado.
 
-Esta versión usa un modelo local más pequeño que la versión de PC; puede ser más lenta y menos capaz con tareas complejas. Requiere Chrome actualizado y soporte WebGPU. Los chats y archivos se guardan en el almacenamiento local del navegador; **no se envían a GitHub Pages**. Los proyectos se pueden exportar como ZIP. La primera visita y la descarga del modelo sí requieren Internet.
+Esta versión usa un modelo local más pequeño que la versión de PC y ejecuta la inferencia por CPU/WASM; puede ser lenta y menos capaz con tareas complejas. Requiere Chrome actualizado. Los chats y archivos se guardan en el almacenamiento local del navegador; **no se envían a GitHub Pages**. Los proyectos se pueden exportar como ZIP. La primera visita y la descarga del modelo sí requieren Internet.
 
 Para activar la publicación una vez, abre **Settings → Pages** del repositorio, selecciona **GitHub Actions** como origen en **Build and deployment** y guarda. Después ejecuta **Actions → Publicar DevIA Móvil → Run workflow**.
 

@@ -1,6 +1,6 @@
 import { createProjectZip } from "./zip.js";
 
-const MODEL_ID = "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC";
+const MODEL_ID = "onnx-community/Qwen2.5-Coder-0.5B-Instruct";
 const STORE = "devia-mobile-projects";
 const MAX_FILE_BYTES = 1_000_000;
 const MAX_PROJECT_BYTES = 6_000_000;
@@ -24,7 +24,7 @@ const filesPanel = document.querySelector("#files-panel");
 const fileList = document.querySelector("#file-list");
 const previewDialog = document.querySelector("#preview-dialog");
 const encoder = new TextEncoder();
-let engine;
+let generator;
 let conversation = [];
 let files = {};
 let database;
@@ -72,7 +72,22 @@ const tools = [
   },
 ];
 
-const systemPrompt = `Eres DevIA, una programadora experta que habla español. Ayuda a crear apps y juegos completos. Si el usuario pide crear o cambiar un proyecto, usa write_file para guardar archivos; no te limites a explicar qué debería escribir. Usa list_files y read_file antes de cambiar un proyecto existente. Trabaja solo con rutas relativas al proyecto actual. Escribe código funcional, simple y accesible para principiantes; prefiere HTML, CSS y JavaScript si no se indica otra tecnología. No afirmes que ejecutaste ni probaste el código. No solicites secretos. No tienes acceso a Internet ni ejecutas los archivos.`;
+const systemPrompt = `Eres DevIA, una programadora experta que habla español. Ayuda a crear apps y juegos completos. Si el usuario pide crear o cambiar un proyecto, usa las herramientas disponibles para guardar archivos; no te limites a explicar qué debería escribir. Usa list_files y read_file antes de cambiar un proyecto existente. Trabaja solo con rutas relativas al proyecto actual. Escribe código funcional, simple y accesible para principiantes; prefiere HTML, CSS y JavaScript si no se indica otra tecnología. No afirmes que ejecutaste ni probaste el código. No solicites secretos. No tienes acceso a Internet ni ejecutas los archivos.`;
+
+const modelTools = tools.map(({ function: tool }) => ({
+  name: tool.name,
+  description: tool.description,
+  parameter_definitions: Object.fromEntries(
+    Object.entries(tool.parameters.properties).map(([name, parameter]) => [
+      name,
+      {
+        description: parameter.description || "",
+        type: "str",
+        required: tool.parameters.required.includes(name),
+      },
+    ]),
+  ),
+}));
 
 function setState(text, kind = "") {
   state.className = `state ${kind}`;
@@ -186,29 +201,34 @@ function renderFiles() {
 }
 
 async function initializeModel() {
-  if (engine) {
+  if (generator) {
     setup.hidden = true;
     workspace.hidden = false;
-    return;
-  }
-  if (!navigator.gpu) {
-    loadMessage.textContent = "Este navegador no ofrece WebGPU. Actualiza Chrome y Android; si sigue igual, el dispositivo no admite esta versión local de la IA.";
-    setState("WebGPU no disponible", "error");
     return;
   }
   loadButton.disabled = true;
   progress.hidden = false;
   setState("Descargando modelo…");
-  loadMessage.textContent = "La primera descarga requiere Internet y puede tardar. No cierres Chrome.";
+  loadMessage.textContent = "Preparando el modelo CPU. La descarga inicial puede tardar; no cierres Chrome.";
   try {
-    const webllm = await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
-    const adapter = await navigator.gpu.requestAdapter();
-    if (!adapter) throw new Error("No se encontró una GPU compatible con WebGPU.");
-    engine = await webllm.CreateMLCEngine(MODEL_ID, {
-      initProgressCallback: (report) => {
-        loadMessage.textContent = report.text;
-        const match = report.text.match(/(\d{1,3})%/);
-        if (match) progress.value = Number(match[1]);
+    const transformers = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+    transformers.env.useBrowserCache = true;
+    transformers.env.backends.onnx.wasm.numThreads = 1;
+    transformers.env.backends.onnx.wasm.proxy = true;
+    generator = await transformers.pipeline("text-generation", MODEL_ID, {
+      device: "wasm",
+      dtype: "q4",
+      progress_callback: (report) => {
+        if (report.status === "progress_total") {
+          progress.value = report.progress;
+          loadMessage.textContent = `Descargando modelo: ${Math.round(report.progress)}%`;
+        } else if (report.status === "progress") {
+          loadMessage.textContent = `Descargando ${report.file}: ${Math.round(report.progress)}%`;
+        } else if (report.status === "initiate") {
+          loadMessage.textContent = `Preparando ${report.file}`;
+        } else if (report.status === "done") {
+          loadMessage.textContent = `Preparado: ${report.file}`;
+        }
       },
     });
     progress.value = 100;
@@ -217,9 +237,9 @@ async function initializeModel() {
     await loadProject();
     setState("IA lista · en tu teléfono", "ready");
   } catch (error) {
-    engine = undefined;
+    generator = undefined;
     setState("No se pudo iniciar", "error");
-    loadMessage.textContent = `${error.message || error} Comprueba la conexión y el espacio disponible, y vuelve a intentarlo.`;
+    loadMessage.textContent = `${error.message || error} Comprueba tu conexión, libera espacio e inténtalo otra vez.`;
     loadButton.disabled = false;
   }
 }
@@ -280,16 +300,12 @@ async function sendTurn(text) {
       })),
     ];
     for (let turn = 0; turn < MAX_TURNS; turn += 1) {
-      const response = await engine.chat.completions.create({
-        model: MODEL_ID,
-        messages,
-        tools,
-        tool_choice: "auto",
-        stream: false,
-        temperature: 0.25,
-        max_tokens: 1024,
+      const response = await generator(messages, {
+        max_new_tokens: 1024,
+        do_sample: false,
+        tools: modelTools,
       });
-      const message = response.choices?.[0]?.message;
+      const message = response[0]?.generated_text?.at(-1);
       if (!message) throw new Error("El modelo no devolvió una respuesta.");
       messages.push(message);
       if (!message.tool_calls?.length) {

@@ -1,4 +1,4 @@
-const CACHE = "devia-mobile-v1";
+const CACHE = "devia-mobile-v2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -28,8 +28,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
-  const webllmCdn = ["esm.run", "esm.sh", "cdn.jsdelivr.net", "ga.jspm.io", "unpkg.com"].includes(url.hostname);
-  if (!sameOrigin && !webllmCdn) return;
+  const runtimeCdn = ["esm.run", "esm.sh", "cdn.jsdelivr.net", "ga.jspm.io", "unpkg.com"].includes(url.hostname);
+  if (!sameOrigin && !runtimeCdn) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request);
