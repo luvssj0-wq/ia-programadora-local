@@ -4,7 +4,28 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createProjectZip } from "../zip.js";
+import { createProjectZip, readProjectZip } from "../zip.js";
+
+function makeZip(entries, compression = "ZIP_DEFLATED") {
+  const script = [
+    "import base64, io, json, sys, zipfile",
+    "buffer = io.BytesIO()",
+    "method = getattr(zipfile, sys.argv[1])",
+    "entries = json.load(sys.stdin)",
+    "with zipfile.ZipFile(buffer, 'w', compression=method) as archive:",
+    "  for name, value in entries.items(): archive.writestr(name, base64.b64decode(value['base64']) if isinstance(value, dict) else value)",
+    "print(base64.b64encode(buffer.getvalue()).decode())",
+  ].join("\n");
+  return new Uint8Array(
+    Buffer.from(
+      execFileSync("python", ["-c", script, compression], {
+        encoding: "utf8",
+        input: JSON.stringify(entries),
+      }).trim(),
+      "base64",
+    ),
+  );
+}
 
 test("creates a valid ZIP containing UTF-8 project files", async () => {
   const directory = await mkdtemp(join(tmpdir(), "devia-zip-"));
@@ -30,6 +51,51 @@ test("creates a valid ZIP containing UTF-8 project files", async () => {
   }
 });
 
+test("exports and re-imports text and binary files", async () => {
+  const original = {
+    "src/app.js": "const app = 'DevIA';",
+    "assets/icon.bin": new Uint8Array([0, 7, 128, 255]),
+  };
+  const archive = createProjectZip(original);
+  const imported = await readProjectZip(await archive.arrayBuffer());
+  assert.equal(new TextDecoder().decode(imported["src/app.js"]), original["src/app.js"]);
+  assert.deepEqual(imported["assets/icon.bin"], original["assets/icon.bin"]);
+});
+
 test("rejects unsafe ZIP paths", () => {
   assert.throws(() => createProjectZip({ "../fuera.txt": "no" }), /ruta de archivo no válida/);
+});
+
+test("imports deflated project ZIPs and preserves binary assets", async () => {
+  const archive = makeZip({
+    "src/index.js": "console.log('hola');",
+    "assets/icon.bin": { base64: Buffer.from([0, 1, 2, 255]).toString("base64") },
+  });
+  const result = await readProjectZip(archive);
+  assert.equal(new TextDecoder().decode(result["src/index.js"]), "console.log('hola');");
+  assert.deepEqual(result["assets/icon.bin"], new Uint8Array([0, 1, 2, 255]));
+});
+
+test("rejects path traversal, nested APKs, and oversized archives", async () => {
+  await assert.rejects(() => readProjectZip(makeZip({ "../outside.txt": "unsafe" })), /intenta salir/);
+  await assert.rejects(() => readProjectZip(makeZip({ "app/release.apk": "compiled" })), /APK compilado/);
+  await assert.rejects(
+    () => readProjectZip(makeZip({ "file.txt": "12345" }), { maxArchiveBytes: 10, maxEntries: 10, maxFileBytes: 100, maxUncompressedBytes: 100 }),
+    /supera el límite/,
+  );
+});
+
+test("stops a deflate bomb when output exceeds the ZIP-declared size", async () => {
+  const archive = makeZip({ "src/app.js": "A".repeat(200_000) });
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+  let centralOffset = -1;
+  for (let offset = 0; offset < archive.length - 4; offset += 1) {
+    if (view.getUint32(offset, true) === 0x02014b50) {
+      centralOffset = offset;
+      break;
+    }
+  }
+  assert.notEqual(centralOffset, -1);
+  view.setUint32(centralOffset + 24, 16, true);
+  await assert.rejects(() => readProjectZip(archive), /más allá del tamaño declarado/);
 });

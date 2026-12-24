@@ -7,7 +7,7 @@
     <meta name="description" content="Asistente de programación local en español para Android.">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./app.css?v=cpu-wasm-2">
+    <link rel="stylesheet" href="./app.css?v=zip-import-3">
     <title>DevIA Móvil</title>
   </head>
   <body>
@@ -41,9 +41,12 @@
         <div class="project-bar card">
           <label for="project-name">Proyecto</label>
           <input id="project-name" maxlength="40" value="mi-proyecto" autocomplete="off">
+          <button id="import-button" class="secondary" type="button">Importar ZIP</button>
           <button id="files-button" class="secondary" type="button">Archivos <span id="file-count">0</span></button>
           <button id="export-button" class="secondary" type="button" disabled>Descargar ZIP</button>
+          <input id="archive-input" class="sr-only" type="file" accept=".zip,.apk,application/zip,application/vnd.android.package-archive">
         </div>
+        <p class="archive-note">Importa ZIP de código fuente (máx. 20 MB comprimido / 25 MB descomprimido). Los APK compilados no se pueden editar, recompilar ni firmar aquí. Buscar en Internet envía la consulta a Stack Overflow.</p>
         <div id="files-panel" class="files-panel card" hidden>
           <div class="panel-title"><strong>Archivos del proyecto</strong><button id="close-files" class="icon-button" type="button" aria-label="Cerrar">×</button></div>
           <div id="file-list" class="file-list">Aún no hay archivos. Pídele a DevIA que cree una app o un juego.</div>
@@ -72,6 +75,6 @@
       <pre id="preview-content"></pre>
     </dialog>
 
-    <script type="module" src="./app.js?v=cpu-wasm-2"></script>
+    <script type="module" src="./app.js?v=zip-import-3"></script>
   </body>
 </html>

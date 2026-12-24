@@ -38,12 +38,13 @@ progress { display: block; width: 100%; height: 8px; margin: 14px 0 8px; accent-
 .instructions summary { cursor: pointer; }
 .instructions p { color: #97a5b8; line-height: 1.55; }
 .workspace { display: flex; flex-direction: column; gap: 10px; min-height: calc(100dvh - 90px); }
-.project-bar { display: grid; grid-template-columns: auto minmax(80px, 1fr) auto; align-items: center; gap: 8px; padding: 10px; }
+.project-bar { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto auto; align-items: center; gap: 8px; padding: 10px; }
 .project-bar label { color: #aab7c8; font-size: 11px; }
 .project-bar input { min-width: 0; border: 1px solid #34445b; border-radius: 7px; padding: 9px; outline: none; color: #f3f6fa; background: #0b1321; font-size: 12px; }
 .project-bar input:focus, textarea:focus { border-color: #47bc97; }
 .secondary { min-height: 34px; border: 1px solid #35445a; border-radius: 7px; padding: 7px 9px; color: #d3dce8; background: #172337; font-size: 10px; white-space: nowrap; }
 .secondary:disabled { opacity: .45; cursor: default; }
+.archive-note { margin: -4px 4px 0; color: #8290a4; font-size: 10px; line-height: 1.45; }
 .files-panel { padding: 12px; }
 .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #eaf0f6; font-size: 13px; }
 .icon-button { width: 30px; height: 30px; border: 0; border-radius: 7px; color: #aab6c6; background: #1d2b3f; font-size: 20px; }
@@ -72,5 +73,9 @@ progress { display: block; width: 100%; height: 8px; margin: 14px 0 8px; accent-
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 
 @media (min-width: 620px) {
-  .project-bar { grid-template-columns: auto minmax(140px, 1fr) auto auto; }
+  .project-bar { grid-template-columns: auto minmax(140px, 1fr) auto auto auto; }
+}
+
+@media (max-width: 420px) {
+  .project-bar #export-button { grid-column: 2 / 5; }
 }

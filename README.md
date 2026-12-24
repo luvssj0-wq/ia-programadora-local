@@ -44,6 +44,8 @@ Cuando GitHub Pages esté activado, la app móvil estará en [GitHub Pages](http
 
 Esta versión usa un modelo local más pequeño que la versión de PC y ejecuta la inferencia por CPU/WASM; puede ser lenta y menos capaz con tareas complejas. Requiere Chrome actualizado. Los chats y archivos se guardan en el almacenamiento local del navegador; **no se envían a GitHub Pages**. Los proyectos se pueden exportar como ZIP. La primera visita y la descarga del modelo sí requieren Internet.
 
+La app móvil puede importar ZIP de proyectos fuente hasta 20 MB comprimidos / 25 MB descomprimidos y exportar el proyecto actualizado como ZIP. Conserva recursos binarios, pero la IA solo puede leer y editar archivos de texto (hasta 1 MB por archivo); limita el tamaño para evitar agotar la memoria del teléfono. Un APK es un paquete compilado y firmado: esta PWA no lo descompila, recompila ni firma; sube el proyecto fuente y usa Android Studio/Gradle para generar un APK. La búsqueda opcional consulta Stack Overflow; solo envía allí la consulta, no los archivos ni el chat completo, y las respuestas web deben verificarse.
+
 Para activar la publicación una vez, abre **Settings → Pages** del repositorio, selecciona **GitHub Actions** como origen en **Build and deployment** y guarda. Después ejecuta **Actions → Publicar DevIA Móvil → Run workflow**.
 
 ## Configuración
