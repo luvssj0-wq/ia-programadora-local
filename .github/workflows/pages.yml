@@ -1,10 +1,6 @@
 name: Publicar DevIA Móvil
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "mobile/**"
   workflow_dispatch:
 
 permissions:
